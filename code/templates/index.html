@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HGA-KGR · 知识图谱多跳推理演示</title>
+<style>
+  :root{
+    --bg:#0f1518; --panel:#161f24; --line:#233038; --text:#e8eef2; --muted:#8fa3ae;
+    --accent:#4fa3b8; --accent2:#c9a227; --ok:#6bbf8a; --warn:#c9705f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;}
+  header{padding:22px 28px 14px;border-bottom:1px solid var(--line);
+         background:linear-gradient(180deg,#131c21,#0f1518);}
+  h1{margin:0 0 6px;font-size:19px;letter-spacing:.5px}
+  header p{margin:0;color:var(--muted);font-size:12.5px}
+  .wrap{display:grid;grid-template-columns:390px 1fr;gap:18px;padding:18px 28px 40px}
+  @media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card h2{margin:0 0 12px;font-size:13px;color:var(--accent);letter-spacing:1px;font-weight:600}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  input,select,textarea{width:100%;background:#0e1619;border:1px solid var(--line);
+       color:var(--text);border-radius:6px;padding:8px 10px;font-size:13px;outline:none;
+       font-family:inherit}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:64px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{margin-top:14px;width:100%;padding:10px;border:0;border-radius:6px;cursor:pointer;
+         background:linear-gradient(90deg,#3f8b9c,#4fa3b8);color:#fff;font-size:13.5px;
+         font-weight:600;letter-spacing:1px}
+  button:disabled{opacity:.55;cursor:wait}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chip{font-size:11.5px;padding:3px 8px;border:1px solid var(--line);border-radius:99px;
+        color:var(--muted);cursor:pointer}
+  .chip:hover{border-color:var(--accent);color:var(--text)}
+  .answerbox{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .answer{font-size:26px;font-weight:700;color:var(--ok)}
+  .answer.abstain{color:var(--warn);font-size:19px}
+  .tag{font-size:11.5px;padding:2px 8px;border-radius:4px;background:#1d2a30;
+       color:var(--muted);border:1px solid var(--line)}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+  .metric{background:#0e1619;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+  .metric b{display:block;font-size:17px;color:var(--accent)}
+  .metric span{font-size:11px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500;font-size:11.5px}
+  .bar{height:7px;background:#0e1619;border-radius:99px;overflow:hidden;margin-top:3px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#3f8b9c,#6bbf8a)}
+  pre{background:#0b1215;border:1px solid var(--line);border-radius:8px;padding:12px;
+      font-size:11.5px;color:#9fb7c2;overflow:auto;max-height:230px;line-height:1.6}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .muted{color:var(--muted);font-size:11.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>HGA-KGR · 融合启发式搜索与遗传进化的知识图谱多跳推理</h1>
+  <p>实体 {{ stats["实体数"] }} · 关系 20 · 三元组 {{ stats["三元组数"] }} · 平均度 {{ "%.1f"|format(stats["平均度"]) }} ·
+     权重由遗传算法在线学习，输出经小样本校准与支持路径校验</p>
+</header>
+
+<div class="wrap">
+  <!-- 左：输入 -->
+  <div>
+    <div class="card">
+      <h2>推理请求</h2>
+      <label>起点实体</label>
+      <input id="start" list="entlist" placeholder="例如：{{ samples[0] }}">
+      <datalist id="entlist">
+        {% for s in samples %}<option value="{{ s }}">{% endfor %}
+      </datalist>
+
+      <label>关系链描述（每行一跳，可写自然语言）</label>
+      <textarea id="descs">人员或机构在该单位就职任隶属的所属关系
+实体所处地理位置与栽培区域的归属关系</textarea>
+
+      <label>附加约束（可选：答案实体还应满足的关系与目标）</label>
+      <div class="row">
+        <select id="crel">
+          <option value="">（无约束）</option>
+          {% for r in relations %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+        </select>
+        <input id="ctgt" placeholder="约束目标实体名">
+      </div>
+
+      <div class="row">
+        <div>
+          <label>检索策略</label>
+          <select id="method">
+            <option value="hybrid">本文框架（A*+MCTS+校准）</option>
+            <option value="astar">A*</option>
+            <option value="mcts">MCTS</option>
+            <option value="beam">束搜索 w=1</option>
+          </select>
+        </div>
+        <div>
+          <label>展开预算</label>
+          <input id="budget" type="number" value="150" min="20" max="600" step="10">
+        </div>
+      </div>
+
+      <button id="run">开始推理</button>
+      <div class="hint">提示：关系描述可用近义表达，系统会在近义关系构成的候选集内做联合推断；<br>
+        置信度低于 τ={{ tau }} 时将主动弃答，避免"自信的错误"。</div>
+      <div class="chips" id="examples">
+        <span class="chip">示例：2 跳</span>
+        <span class="chip">示例：3 跳带约束</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>模型状态</h2>
+      <table>
+        {% for k,v in weights.items() %}
+        <tr><td>{{ k }}</td><td style="text-align:right">{{ "%.3f"|format(v) }}</td></tr>
+        {% endfor %}
+      </table>
+      <div class="muted" style="margin-top:8px">以上为遗传算法在 dev 集上学得的启发式权重。</div>
+    </div>
+  </div>
+
+  <!-- 右：结果 -->
+  <div>
+    <div class="card">
+      <h2>推理结果</h2>
+      <div class="answerbox" id="answerbox">
+        <span class="muted">等待推理…</span>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <div class="grid2">
+        <div>
+          <h2 style="margin-top:6px">候选排序</h2>
+          <table id="cands"><thead><tr><th>#</th><th>实体</th><th>类型</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div>
+          <h2 style="margin-top:6px">反向约束回溯命中</h2>
+          <table id="bw"><thead><tr><th>#</th><th>实体</th></tr></thead><tbody></tbody></table>
+          <div class="muted" style="margin-top:8px">由附加约束的尾实体反查得到的候选答案节点，与前向搜索结果合并后做路径级联合打分。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>过程可视化</h2>
+      <div id="trace" class="muted">尚未运行。</div>
+      <pre id="raw" style="margin-top:12px"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const ex = [
+  {s:"李志远",
+   d:["人员或机构在该单位就职任隶属的所属关系","实体所处地理位置与栽培区域的归属关系"],
+   c:null},
+  {s:"华南农业大学智能装备课题组024",
+   d:["机构之间横向合作或承担项目的归属关系","实体所处地理位置与栽培区域的归属关系","技术与作物之间落地栽培应用的关联"],
+   c:{rel:"关联病害", tgt:"烟草213"}}
+];
+document.querySelectorAll('.chip').forEach((el,i)=>{
+  el.onclick = ()=>{
+    const e = ex[i] || ex[0];
+    $('start').value = e.s;
+    $('descs').value = e.d.join('\n');
+    $('crel').value = e.c ? e.c.rel : "";
+    $('ctgt').value = e.c ? e.c.tgt : "";
+  };
+});
+
+function render(d){
+  const box = $('answerbox');
+  if(!d.ok){ box.innerHTML = `<span class="answer abstain">✕ ${d.msg||'推理失败'}</span>`; return; }
+  if(d.abstain){
+    box.innerHTML = `<span class="answer abstain">主动弃答</span>
+      <span class="tag">校准置信度低于阈值，拒绝给出不可信答案</span>`;
+  }else{
+    box.innerHTML = `<span class="answer">${d.answer}</span>
+      <span class="tag">${d.answer_type||''}</span>
+      <span class="tag">${d.verified ? '支持路径校验通过' : '校验未通过'}</span>`;
+  }
+  $('metrics').innerHTML = `
+    <div class="metric"><b>${(d.confidence*100).toFixed(1)}%</b><span>校准置信度</span></div>
+    <div class="metric"><b>${d.expanded}</b><span>展开边数</span></div>
+    <div class="metric"><b>${d.candidate_rel_sets.map(x=>x.length).join('/')}</b><span>各跳候选关系数</span></div>
+    <div class="metric"><b>${d.method}</b><span>检索策略</span></div>`;
+
+  const tb = $('cands').querySelector('tbody'); tb.innerHTML = '';
+  d.candidates.forEach((c,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td><td>${c.name}</td><td class="muted">${c.type}</td>`;
+    tb.appendChild(tr);
+  });
+  const bw = $('bw').querySelector('tbody'); bw.innerHTML = '';
+  (d.backward_hits||[]).forEach((n,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td><td>${n}</td>`;
+    bw.appendChild(tr);
+  });
+  if(!(d.backward_hits||[]).length) bw.innerHTML = '<tr><td colspan="2" class="muted">无附加约束或未命中</td></tr>';
+
+  // 过程可视化：各跳候选关系集 + 排序强度
+  const trace = $('trace');
+  trace.innerHTML = d.candidate_rel_sets.map((cs,i)=>{
+    const w = Math.min(100, 30 + cs.length*22);
+    return `<div style="margin:6px 0 10px">
+      <div class="muted">第 ${i+1} 跳候选关系：${cs.join(' / ')}</div>
+      <div class="bar"><i style="width:${w}%"></i></div></div>`;
+  }).join('') + `<div class="muted">排序第一候选得分 ${d.score}，共 ${d.candidates.length} 个候选参与路径级重排。</div>`;
+  $('raw').textContent = JSON.stringify(d, null, 2);
+}
+
+$('run').onclick = async () => {
+  const btn = $('run'); btn.disabled = true; btn.textContent = '推理中…';
+  const descs = $('descs').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const payload = {
+    start: $('start').value.trim(), descs,
+    method: $('method').value,
+    constraint_rel: $('crel').value || null,
+    constraint_tgt: $('ctgt').value.trim() || null,
+    budget: parseInt($('budget').value||'150')
+  };
+  try{
+    const r = await fetch('/api/reason', {method:'POST', headers:{'Content-Type':'application/json'},
+                                          body: JSON.stringify(payload)});
+    render(await r.json());
+  }catch(e){
+    $('answerbox').innerHTML = `<span class="answer abstain">请求失败：${e}</span>`;
+  }finally{ btn.disabled = false; btn.textContent = '开始推理'; }
+};
+</script>
+</body>
+</html>

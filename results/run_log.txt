@@ -1,0 +1,62 @@
+[1/6] 构建知识图谱与多跳问答集 ...
+     图谱统计: {'实体数': 766, '关系数': 20, '三元组数': 3878, '平均度': 10.12532637075718, '最大度': 116.0}
+[2/6] 遗传算法优化启发式权重 ...
+     初始个体适应度 [1.0, 0.5, 0.3, 0.2, 0.1, 0.6] -> 0.6063
+     初始个体适应度 [0.6, 0.4, 0.5, 0.1, 0.2, 0.9] -> 0.5952
+  [GA] gen=00 best=0.6063 mean=0.3662 w=[1.0, 0.5, 0.3, 0.2, 0.1, 0.6]
+  [GA] gen=01 best=0.6063 mean=0.5666 w=[1.0, 0.5, 0.3, 0.2, 0.1, 0.6]
+  [GA] gen=02 best=0.6063 mean=0.5976 w=[1.0, 0.5, 0.3, 0.2, 0.1, 0.6]
+  [GA] gen=03 best=0.6063 mean=0.6051 w=[1.0, 0.5, 0.3, 0.2, 0.1, 0.6]
+  [GA] gen=04 best=0.6174 mean=0.6055 w=[0.625, 0.167, 0.272, -0.103, 0.156, 0.579]
+  [GA] gen=05 best=0.6174 mean=0.6051 w=[0.625, 0.167, 0.272, -0.103, 0.156, 0.579]
+  [GA] gen=06 best=0.6174 mean=0.6087 w=[0.625, 0.167, 0.272, -0.103, 0.156, 0.579]
+  [GA] gen=07 best=0.6174 mean=0.5865 w=[0.625, 0.167, 0.272, -0.103, 0.156, 0.579]
+  [GA] gen=08 best=0.6174 mean=0.6099 w=[0.625, 0.167, 0.272, -0.103, 0.156, 0.579]
+  [GA] gen=09 best=0.6174 mean=0.6134 w=[0.625, 0.167, 0.272, -0.103, 0.156, 0.579]
+     学得权重: {'rel_align': 0.625, 'feasible': 0.167, 'hub_penalty': 0.272, 'specificity': -0.103, 'type_ok': 0.156, 'constraint': 0.579}
+[3/6] 小样本校准（Platt Scaling）...
+     n=0    a= 2.000 b= -1.000 ECE=nan
+     n=10   a= 6.636 b= -3.397 ECE=0.1543
+     n=30   a= 5.828 b= -3.595 ECE=0.0518
+     n=100  a= 4.390 b= -2.448 ECE=0.0633
+     n=180  a= 5.236 b= -3.443 ECE=0.0574
+[4/6] 测试集主实验（预算=150）...
+     Beam(w=1)  Hits@1=0.550 Hits@5=0.550 MRR=0.550 幻觉率=0.450 弃答率=0.000 展开=16.2
+     Beam(w=3)  Hits@1=0.656 Hits@5=0.806 MRR=0.721 幻觉率=0.344 弃答率=0.000 展开=33.7
+     Beam(w=5)  Hits@1=0.628 Hits@5=0.864 MRR=0.721 幻觉率=0.372 弃答率=0.000 展开=49.2
+     MCTS       Hits@1=0.703 Hits@5=0.883 MRR=0.778 幻觉率=0.253 弃答率=0.044 展开=71.4
+     A*         Hits@1=0.708 Hits@5=0.928 MRR=0.800 幻觉率=0.292 弃答率=0.000 展开=96.1
+     A*+GA      Hits@1=0.717 Hits@5=0.939 MRR=0.810 幻觉率=0.283 弃答率=0.000 展开=96.1
+     本文框架       Hits@1=0.744 Hits@5=0.942 MRR=0.828 幻觉率=0.211 弃答率=0.047 展开=104.1
+[5/6] 消融实验 ...
+     完整框架             Hits@1=0.744 幻觉率=0.211 弃答率=0.047
+     − GA（默认权重）       Hits@1=0.742 幻觉率=0.258 弃答率=0.000
+     − 小样本校准          Hits@1=0.744 幻觉率=0.256 弃答率=0.000
+     − 对比重排           Hits@1=0.744 幻觉率=0.178 弃答率=0.097
+     − 反向回溯           Hits@1=0.697 幻觉率=0.250 弃答率=0.056
+     − 全部增强           Hits@1=0.694 幻觉率=0.306 弃答率=0.000
+[6/6] 预算敏感性与校准样本量分析 ...
+     budget=40   Beam(w=1):0.550 MCTS:0.442 A*+GA:0.672 本文框架:0.689
+     budget=80   Beam(w=1):0.550 MCTS:0.614 A*+GA:0.694 本文框架:0.742
+     budget=150  Beam(w=1):0.550 MCTS:0.703 A*+GA:0.717 本文框架:0.744
+     budget=300  Beam(w=1):0.550 MCTS:0.733 A*+GA:0.725 本文框架:0.742
+     校准样本 n=0    Hits@1=0.744 幻觉率=0.256 弃答率=0.000
+     校准样本 n=10   Hits@1=0.744 幻觉率=0.244 弃答率=0.011
+     校准样本 n=30   Hits@1=0.744 幻觉率=0.211 弃答率=0.047
+     校准样本 n=100  Hits@1=0.744 幻觉率=0.244 弃答率=0.011
+     校准样本 n=180  Hits@1=0.744 幻觉率=0.203 弃答率=0.056
+findfont: Failed to find font weight bold for SimHei, now using 400.
+D:\study\课设和期末作业\人工智能\code\plots.py:44: UserWarning: Glyph 8722 (\N{MINUS SIGN}) missing from font(s) SimHei.
+  fig.savefig(path, facecolor="white")
+findfont: Failed to find font weight bold for SimHei, now using 400.
+     saved fig1_architecture.png
+     saved fig2_main.png
+     saved fig3_budget.png
+D:\study\课设和期末作业\人工智能\code\plots.py:190: UserWarning: Glyph 8722 (\N{MINUS SIGN}) missing from font(s) SimHei.
+  fig.tight_layout()
+D:\study\课设和期末作业\人工智能\code\plots.py:44: UserWarning: Glyph 8722 (\N{MINUS SIGN}) missing from font(s) SimHei.
+  fig.savefig(path, facecolor="white")
+     saved fig4_ablation.png
+     saved fig5_reliability.png
+     saved fig6_ga.png
+完成：结果已写入 D:\study\课设和期末作业\人工智能\results 插图已写入 D:\study\课设和期末作业\人工智能\figures

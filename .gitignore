@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 论文与导出文件（不上传到代码仓库）
+*.docx
+*.pdf
+~$*
+
+# 系统与编辑器
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 运行产物（如需保留实验证据，可删掉下一行）
+# results/run_log.txt
+
+# 个人提交备忘，不公开
+提交说明.md
+
+
+# 论文排版脚本，仅本地保留
+code/build_docx.py
+code/paper_body.py
+code/paper_body2.py
+
+code/plots.py
+
